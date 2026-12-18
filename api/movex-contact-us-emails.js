@@ -59,842 +59,221 @@ function buildEmail(data) {
     message: escapeHtml(data.message).replace(/\n/g, "<br>"),
   };
 
+  const phoneHref = escapeHtml(data.phone.replace(/[^\d+]/g, ""));
   const safeSubjectName = data.fullName.replace(/[\r\n]/g, " ");
+  const year = new Date().getFullYear();
 
-  const htmlContent = `
-<!DOCTYPE html>
-<html lang="en">
+  // Palette (dark-first so mobile auto-inversion doesn't break it)
+  const C = {
+    page: "#120022",
+    card: "#1c0834",
+    header: "#240046",
+    surface: "#2a1247",
+    border: "#3d2262",
+    text: "#f5f0fa",
+    body: "#e2d6ef",
+    muted: "#b09cc6",
+    accent: "#ffd728",
+    accentText: "#240046",
+  };
+
+  const label = (text) => `
+    <p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:${C.muted};">
+      ${text}
+    </p>`;
+
+  const row = (labelText, valueHtml, last = false) => `
+    <tr>
+      <td bgcolor="${C.surface}" style="padding:16px 20px;background-color:${C.surface};${
+        last ? "" : `border-bottom:1px solid ${C.border};`
+      }">
+        ${label(labelText)}
+        <p style="margin:0;font-size:15px;line-height:1.5;font-weight:600;color:${C.text};word-break:break-word;">
+          ${valueHtml}
+        </p>
+      </td>
+    </tr>`;
+
+  const sectionTitle = (num, text) => `
+    <p style="margin:0 0 12px;font-size:12px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:${C.accent};">
+      ${num} &nbsp;|&nbsp; ${text}
+    </p>`;
+
+  const htmlContent = `<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
   <meta name="color-scheme" content="light dark">
   <meta name="supported-color-schemes" content="light dark">
-
   <title>New MOVEX Inquiry</title>
-
   <style>
-    :root {
-      color-scheme: light dark;
-      supported-color-schemes: light dark;
-    }
-
-    body,
-    table,
-    td,
-    p,
-    h1,
-    h2,
-    a {
-      font-family: Arial, Helvetica, sans-serif;
-    }
-
-    body {
-      margin: 0 !important;
-      padding: 0 !important;
-      width: 100% !important;
-      -webkit-text-size-adjust: 100%;
-      -ms-text-size-adjust: 100%;
-    }
-
-    table {
-      border-spacing: 0;
-      border-collapse: collapse;
-    }
-
-    img {
-      border: 0;
-      outline: none;
-      text-decoration: none;
-      display: block;
-    }
-
-    .email-bg {
-      background-color: #f3f0f7 !important;
-    }
-
-    .email-card {
-      background-color: #ffffff !important;
-    }
-
-    .surface {
-      background-color: #f8f6fb !important;
-      border-color: #ebe5f2 !important;
-    }
-
-    .message-surface {
-      background-color: #fffbed !important;
-      border-color: #f1e4a8 !important;
-    }
-
-    .main-text {
-      color: #240046 !important;
-    }
-
-    .muted-text {
-      color: #82788c !important;
-    }
-
-    .body-text {
-      color: #51485c !important;
-    }
-
-    .divider {
-      border-color: #eee9f2 !important;
-    }
-
-    .footer-bg {
-      background-color: #f8f6fb !important;
-    }
-
-    .accent-text {
-      color: #390067 !important;
-    }
-
-    .reply-button {
-      background-color: #390067 !important;
-      color: #ffffff !important;
-    }
-
-    @media (prefers-color-scheme: dark) {
-      body,
-      .email-bg {
-        background-color: #100b17 !important;
-      }
-
-      .email-card {
-        background-color: #1b1424 !important;
-      }
-
-      .surface {
-        background-color: #251b30 !important;
-        border-color: #3a2c47 !important;
-      }
-
-      .message-surface {
-        background-color: #302719 !important;
-        border-color: #655322 !important;
-      }
-
-      .main-text {
-        color: #f5edff !important;
-      }
-
-      .muted-text {
-        color: #b9a9c9 !important;
-      }
-
-      .body-text {
-        color: #ded3e8 !important;
-      }
-
-      .divider {
-        border-color: #382b43 !important;
-      }
-
-      .footer-bg {
-        background-color: #17101f !important;
-      }
-
-      .accent-text {
-        color: #eacffc !important;
-      }
-
-      .reply-button {
-        background-color: #ffd728 !important;
-        color: #240046 !important;
-      }
-    }
-
-    @media only screen and (max-width: 600px) {
-      .outer-padding {
-        padding: 16px 10px !important;
-      }
-
-      .email-card {
-        border-radius: 12px !important;
-      }
-
-      .header-padding {
-        padding: 34px 22px 30px !important;
-      }
-
-      .content-padding {
-        padding-left: 20px !important;
-        padding-right: 20px !important;
-      }
-
-      .main-title {
-        font-size: 23px !important;
-      }
-
-      .detail-cell {
-        padding: 15px !important;
-      }
-
-      .reply-button {
-        display: block !important;
-        text-align: center !important;
-      }
+    :root { color-scheme: light dark; supported-color-schemes: light dark; }
+    body { margin:0 !important; padding:0 !important; width:100% !important;
+           -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; }
+    table { border-spacing:0; border-collapse:collapse; }
+    img { border:0; outline:none; text-decoration:none; display:block; }
+    a { text-decoration:none; }
+    @media only screen and (max-width:600px) {
+      .outer { padding:0 !important; }
+      .card { border-radius:0 !important; }
+      .px { padding-left:20px !important; padding-right:20px !important; }
+      .hero-title { font-size:24px !important; }
+      .btn { display:block !important; text-align:center !important; }
     }
   </style>
 </head>
 
-<body class="email-bg" style="
-  margin:0;
-  padding:0;
-  background-color:#f3f0f7;
-">
+<body bgcolor="${C.page}" style="margin:0;padding:0;background-color:${C.page};font-family:Arial,Helvetica,sans-serif;">
 
-  <table
-    role="presentation"
-    width="100%"
-    cellpadding="0"
-    cellspacing="0"
-    border="0"
-    class="email-bg"
-    style="background-color:#f3f0f7;"
-  >
+  <!-- Preheader (inbox preview text) -->
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${C.page};font-size:1px;line-height:1px;">
+    ${safe.fullName} &middot; ${safe.eventType} &middot; ${safe.budget}
+  </div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.page}" style="background-color:${C.page};">
     <tr>
-      <td align="center" class="outer-padding" style="padding:38px 16px;">
+      <td align="center" class="outer" style="padding:32px 16px;">
 
-        <table
-          role="presentation"
-          width="100%"
-          cellpadding="0"
-          cellspacing="0"
-          border="0"
-          class="email-card"
-          style="
-            max-width:640px;
-            background-color:#ffffff;
-            border-radius:18px;
-            overflow:hidden;
-          "
-        >
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="card"
+               bgcolor="${C.card}"
+               style="max-width:620px;background-color:${C.card};border-radius:16px;overflow:hidden;border:1px solid ${C.border};">
 
-          <!-- Brand Header -->
+          <!-- Header -->
           <tr>
-            <td
-              align="center"
-              class="header-padding"
-              style="
-                padding:42px 30px 38px;
-                background-color:#240046;
-                border-top:5px solid #ffd728;
-              "
-            >
-
-              <img
-                src="${LOGO_URL}"
-                width="175"
-                alt="MOVEX Productions"
-                style="
-                  width:175px;
-                  max-width:75%;
-                  height:auto;
-                  margin:0 auto 30px;
-                "
-              >
-
-              <p style="
-                margin:0 0 12px;
-                color:#ffd728;
-                font-size:10px;
-                font-weight:700;
-                letter-spacing:3px;
-                text-transform:uppercase;
-              ">
-                MOVEX PRODUCTIONS
+            <td align="center" bgcolor="${C.header}" class="px"
+                style="padding:36px 30px 32px;background-color:${C.header};border-top:4px solid ${C.accent};">
+              <img src="${LOGO_URL}" width="150" alt="MOVEX Productions"
+                   style="width:150px;max-width:60%;height:auto;margin:0 auto 24px;">
+              <p style="margin:0 0 14px;">
+                <span style="display:inline-block;padding:6px 14px;border:1px solid ${C.accent};border-radius:20px;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:${C.accent};">
+                  New Website Inquiry
+                </span>
               </p>
-
-              <h1
-                class="main-title"
-                style="
-                  margin:0;
-                  color:#ffffff;
-                  font-size:29px;
-                  line-height:1.3;
-                  font-weight:700;
-                  letter-spacing:-0.5px;
-                "
-              >
-                A New Inquiry.
-                <br>
-                A New Possibility.
+              <h1 class="hero-title" style="margin:0;font-size:27px;line-height:1.3;font-weight:700;color:#ffffff;">
+                ${safe.fullName}
               </h1>
-
-              <p style="
-                margin:14px 0 0;
-                color:#d9c5ec;
-                font-size:13px;
-                line-height:1.7;
-              ">
-                A new project request has arrived through your website.
-              </p>
-
-              <table
-                role="presentation"
-                cellpadding="0"
-                cellspacing="0"
-                border="0"
-                style="margin:25px auto 0;"
-              >
-                <tr>
-                  <td style="
-                    width:38px;
-                    height:3px;
-                    background-color:#ffd728;
-                    font-size:0;
-                    line-height:0;
-                  ">
-                    &nbsp;
-                  </td>
-                </tr>
-              </table>
-
-            </td>
-          </tr>
-
-          <!-- Intro -->
-          <tr>
-            <td
-              class="content-padding"
-              style="padding:32px 34px 22px;"
-            >
-              <p
-                class="body-text"
-                style="
-                  margin:0;
-                  color:#51485c;
-                  font-size:14px;
-                  line-height:1.8;
-                "
-              >
-                Hello MOVEX Team,
-                <br><br>
-                Someone is interested in working with you.
-                Here is a summary of their inquiry and event requirements.
+              <p style="margin:10px 0 0;font-size:14px;line-height:1.6;color:${C.muted};">
+                wants to work with you on a <strong style="color:${C.accent};">${safe.eventType}</strong>
               </p>
             </td>
           </tr>
 
-          <!-- Section: Contact -->
+          <!-- Contact -->
           <tr>
-            <td
-              class="content-padding"
-              style="padding:12px 34px 22px;"
-            >
-
-              <table role="presentation" width="100%">
-                <tr>
-                  <td style="padding-bottom:14px;">
-                    <p
-                      class="accent-text"
-                      style="
-                        margin:0;
-                        color:#390067;
-                        font-size:11px;
-                        font-weight:700;
-                        letter-spacing:1.7px;
-                        text-transform:uppercase;
-                      "
-                    >
-                      01 / Contact Information
-                    </p>
-                  </td>
-                </tr>
+            <td class="px" style="padding:30px 30px 8px;">
+              ${sectionTitle("01", "Contact Details")}
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                     style="border:1px solid ${C.border};border-radius:12px;overflow:hidden;">
+                ${row("Full Name", safe.fullName)}
+                ${row("Company", safe.company)}
+                ${row(
+                  "Email",
+                  `<a href="mailto:${safe.email}" style="color:${C.accent};">${safe.email}</a>`,
+                )}
+                ${row(
+                  "Phone",
+                  `<a href="tel:${phoneHref}" style="color:${C.accent};">${safe.phone}</a>`,
+                  true,
+                )}
               </table>
-
-              <table
-                role="presentation"
-                width="100%"
-                cellpadding="0"
-                cellspacing="0"
-                class="surface"
-                style="
-                  background-color:#f8f6fb;
-                  border:1px solid #ebe5f2;
-                  border-radius:12px;
-                "
-              >
-                <tr>
-                  <td
-                    class="detail-cell divider"
-                    width="50%"
-                    valign="top"
-                    style="
-                      padding:19px 20px;
-                      border-bottom:1px solid #eee9f2;
-                      border-right:1px solid #eee9f2;
-                    "
-                  >
-                    <p class="muted-text" style="
-                      margin:0 0 8px;
-                      color:#82788c;
-                      font-size:10px;
-                      font-weight:700;
-                      letter-spacing:1px;
-                      text-transform:uppercase;
-                    ">
-                      Full Name
-                    </p>
-
-                    <p class="main-text" style="
-                      margin:0;
-                      color:#240046;
-                      font-size:14px;
-                      line-height:1.5;
-                      font-weight:700;
-                      word-break:break-word;
-                    ">
-                      ${safe.fullName}
-                    </p>
-                  </td>
-
-                  <td
-                    class="detail-cell divider"
-                    width="50%"
-                    valign="top"
-                    style="
-                      padding:19px 20px;
-                      border-bottom:1px solid #eee9f2;
-                    "
-                  >
-                    <p class="muted-text" style="
-                      margin:0 0 8px;
-                      color:#82788c;
-                      font-size:10px;
-                      font-weight:700;
-                      letter-spacing:1px;
-                      text-transform:uppercase;
-                    ">
-                      Company
-                    </p>
-
-                    <p class="main-text" style="
-                      margin:0;
-                      color:#240046;
-                      font-size:14px;
-                      line-height:1.5;
-                      font-weight:600;
-                      word-break:break-word;
-                    ">
-                      ${safe.company}
-                    </p>
-                  </td>
-                </tr>
-
-                <tr>
-                  <td
-                    class="detail-cell divider"
-                    width="50%"
-                    valign="top"
-                    style="
-                      padding:19px 20px;
-                      border-right:1px solid #eee9f2;
-                    "
-                  >
-                    <p class="muted-text" style="
-                      margin:0 0 8px;
-                      color:#82788c;
-                      font-size:10px;
-                      font-weight:700;
-                      letter-spacing:1px;
-                      text-transform:uppercase;
-                    ">
-                      Email Address
-                    </p>
-
-                    <p style="
-                      margin:0;
-                      font-size:13px;
-                      line-height:1.5;
-                      word-break:break-word;
-                    ">
-                      <a
-                        href="mailto:${safe.email}"
-                        class="accent-text"
-                        style="
-                          color:#390067;
-                          text-decoration:none;
-                          font-weight:600;
-                        "
-                      >
-                        ${safe.email}
-                      </a>
-                    </p>
-                  </td>
-
-                  <td
-                    class="detail-cell"
-                    width="50%"
-                    valign="top"
-                    style="padding:19px 20px;"
-                  >
-                    <p class="muted-text" style="
-                      margin:0 0 8px;
-                      color:#82788c;
-                      font-size:10px;
-                      font-weight:700;
-                      letter-spacing:1px;
-                      text-transform:uppercase;
-                    ">
-                      Phone Number
-                    </p>
-
-                    <p class="main-text" style="
-                      margin:0;
-                      color:#240046;
-                      font-size:14px;
-                      line-height:1.5;
-                      font-weight:600;
-                    ">
-                      ${safe.phone}
-                    </p>
-                  </td>
-                </tr>
-              </table>
-
             </td>
           </tr>
 
-          <!-- Section: Event -->
+          <!-- Event -->
           <tr>
-            <td
-              class="content-padding"
-              style="padding:10px 34px 24px;"
-            >
-
-              <p class="accent-text" style="
-                margin:0 0 14px;
-                color:#390067;
-                font-size:11px;
-                font-weight:700;
-                letter-spacing:1.7px;
-                text-transform:uppercase;
-              ">
-                02 / Event Requirements
-              </p>
-
-              <table
-                role="presentation"
-                width="100%"
-                cellpadding="0"
-                cellspacing="0"
-                class="surface"
-                style="
-                  background-color:#f8f6fb;
-                  border:1px solid #ebe5f2;
-                  border-radius:12px;
-                "
-              >
-                <tr>
-                  <td
-                    class="detail-cell divider"
-                    style="
-                      padding:19px 20px;
-                      border-bottom:1px solid #eee9f2;
-                    "
-                  >
-                    <p class="muted-text" style="
-                      margin:0 0 8px;
-                      color:#82788c;
-                      font-size:10px;
-                      font-weight:700;
-                      letter-spacing:1px;
-                      text-transform:uppercase;
-                    ">
-                      Event Type
-                    </p>
-
-                    <p class="main-text" style="
-                      margin:0;
-                      color:#240046;
-                      font-size:16px;
-                      line-height:1.5;
-                      font-weight:700;
-                    ">
-                      ${safe.eventType}
-                    </p>
-                  </td>
-                </tr>
-
-                <tr>
-                  <td
-                    class="detail-cell divider"
-                    style="
-                      padding:19px 20px;
-                      border-bottom:1px solid #eee9f2;
-                    "
-                  >
-                    <p class="muted-text" style="
-                      margin:0 0 8px;
-                      color:#82788c;
-                      font-size:10px;
-                      font-weight:700;
-                      letter-spacing:1px;
-                      text-transform:uppercase;
-                    ">
-                      Event Date
-                    </p>
-
-                    <p class="main-text" style="
-                      margin:0;
-                      color:#240046;
-                      font-size:14px;
-                      line-height:1.5;
-                      font-weight:600;
-                    ">
-                      ${safe.eventDate}
-                    </p>
-                  </td>
-                </tr>
-
-                <tr>
-                  <td
-                    class="detail-cell"
-                    style="padding:19px 20px;"
-                  >
-                    <p class="muted-text" style="
-                      margin:0 0 8px;
-                      color:#82788c;
-                      font-size:10px;
-                      font-weight:700;
-                      letter-spacing:1px;
-                      text-transform:uppercase;
-                    ">
-                      Estimated Budget
-                    </p>
-
-                    <p class="main-text" style="
-                      margin:0;
-                      color:#240046;
-                      font-size:14px;
-                      line-height:1.5;
-                      font-weight:700;
-                    ">
-                      ${safe.budget}
-                    </p>
-                  </td>
-                </tr>
+            <td class="px" style="padding:24px 30px 8px;">
+              ${sectionTitle("02", "Event Requirements")}
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                     style="border:1px solid ${C.border};border-radius:12px;overflow:hidden;">
+                ${row("Event Type", safe.eventType)}
+                ${row("Event Date", safe.eventDate)}
+                ${row("Estimated Budget", safe.budget, true)}
               </table>
-
             </td>
           </tr>
 
-          <!-- Section: Message -->
+          <!-- Message -->
           <tr>
-            <td
-              class="content-padding"
-              style="padding:8px 34px 30px;"
-            >
-
-              <p class="accent-text" style="
-                margin:0 0 14px;
-                color:#390067;
-                font-size:11px;
-                font-weight:700;
-                letter-spacing:1.7px;
-                text-transform:uppercase;
-              ">
-                03 / Client Message
-              </p>
-
-              <table
-                role="presentation"
-                width="100%"
-                cellpadding="0"
-                cellspacing="0"
-                class="message-surface"
-                style="
-                  background-color:#fffbed;
-                  border:1px solid #f1e4a8;
-                  border-left:4px solid #ffd728;
-                  border-radius:10px;
-                "
-              >
+            <td class="px" style="padding:24px 30px 8px;">
+              ${sectionTitle("03", "Client Message")}
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
-                  <td style="padding:22px 20px;">
-                    <p class="body-text" style="
-                      margin:0;
-                      color:#51485c;
-                      font-size:14px;
-                      line-height:1.9;
-                      word-break:break-word;
-                    ">
+                  <td bgcolor="${C.surface}"
+                      style="padding:20px;background-color:${C.surface};border-left:4px solid ${C.accent};border-radius:0 12px 12px 0;">
+                    <p style="margin:0;font-size:15px;line-height:1.8;color:${C.body};word-break:break-word;">
                       ${safe.message}
                     </p>
                   </td>
                 </tr>
               </table>
-
             </td>
           </tr>
 
-          <!-- Reply CTA -->
+          <!-- CTA -->
           <tr>
-            <td
-              align="center"
-              class="content-padding"
-              style="padding:0 34px 38px;"
-            >
-
-              <p class="muted-text" style="
-                margin:0 0 18px;
-                color:#82788c;
-                font-size:12px;
-                line-height:1.7;
-              ">
-                Ready to take the conversation forward?
-              </p>
-
-              <a
-                href="mailto:${safe.email}"
-                class="reply-button"
-                style="
-                  display:inline-block;
-                  padding:15px 34px;
-                  background-color:#390067;
-                  color:#ffffff;
-                  text-decoration:none;
-                  font-size:13px;
-                  font-weight:700;
-                  letter-spacing:0.3px;
-                  border-radius:7px;
-                "
-              >
-                Reply to Client &nbsp; &rarr;
+            <td align="center" class="px" style="padding:30px 30px 36px;">
+              <a href="mailto:${safe.email}?subject=${encodeURIComponent("Re: Your inquiry to MOVEX Productions")}"
+                 class="btn"
+                 style="display:inline-block;padding:15px 36px;background-color:${C.accent};color:${C.accentText};font-size:14px;font-weight:700;border-radius:8px;">
+                Reply to ${escapeHtml(data.fullName.split(" ")[0])} &nbsp;&rarr;
               </a>
-
             </td>
           </tr>
 
           <!-- Footer -->
           <tr>
-            <td
-              align="center"
-              class="footer-bg"
-              style="
-                padding:30px 24px;
-                background-color:#f8f6fb;
-                border-top:1px solid #eee9f2;
-              "
-            >
-
-              <p class="accent-text" style="
-                margin:0;
-                color:#390067;
-                font-size:17px;
-                font-weight:800;
-                letter-spacing:1.5px;
-              ">
-                MOVEX
+            <td align="center" bgcolor="${C.header}" class="px"
+                style="padding:26px 24px;background-color:${C.header};border-top:1px solid ${C.border};">
+              <p style="margin:0;font-size:16px;font-weight:800;letter-spacing:2px;color:#ffffff;">
+                MOVEX <span style="color:${C.accent};">PRODUCTIONS</span>
               </p>
-
-              <p class="muted-text" style="
-                margin:7px 0 18px;
-                color:#82788c;
-                font-size:11px;
-                letter-spacing:0.5px;
-              ">
-                PRODUCTIONS
-              </p>
-
-              <p class="body-text" style="
-                margin:0 0 14px;
-                color:#51485c;
-                font-size:12px;
-                line-height:1.7;
-              ">
+              <p style="margin:8px 0 12px;font-size:12px;line-height:1.6;color:${C.muted};">
                 We Create the Moment .. From Idea to Execution
               </p>
-
-              <a
-                href="https://movexproduction.com"
-                class="accent-text"
-                style="
-                  color:#390067;
-                  font-size:12px;
-                  font-weight:700;
-                  text-decoration:none;
-                "
-              >
+              <a href="https://movexproduction.com" style="font-size:12px;font-weight:700;color:${C.accent};">
                 movexproduction.com
               </a>
-
-              <p class="muted-text" style="
-                margin:22px 0 0;
-                color:#aaa1b3;
-                font-size:10px;
-                line-height:1.6;
-              ">
-                Automatically generated by the MOVEX website.
-                <br>
-                Please do not reply directly to this notification.
+              <p style="margin:18px 0 0;font-size:11px;line-height:1.6;color:${C.muted};">
+                Automatically generated by the MOVEX website.<br>
+                &copy; ${year} MOVEX Productions
               </p>
-
             </td>
           </tr>
 
         </table>
 
-        <p style="
-          margin:18px 0 0;
-          color:#968ba1;
-          font-size:10px;
-          line-height:1.6;
-          text-align:center;
-        ">
-          MOVEX Productions &copy; ${new Date().getFullYear()}
-        </p>
-
       </td>
     </tr>
   </table>
-
 </body>
-</html>
-`;
+</html>`;
 
   const textContent = `
-MOVEX PRODUCTIONS
-A New Inquiry. A New Possibility.
+MOVEX PRODUCTIONS - NEW WEBSITE INQUIRY
 
-A new project request has arrived through your website.
-
-01 / CONTACT INFORMATION
-
+01 / CONTACT DETAILS
 Full Name: ${data.fullName}
+Company: ${data.company || "Not provided"}
 Email: ${data.email}
 Phone: ${data.phone}
-Company: ${data.company || "Not provided"}
 
 02 / EVENT REQUIREMENTS
-
 Event Type: ${data.eventType}
 Event Date: ${data.eventDate || "Not provided"}
 Estimated Budget: ${data.budget || "Not provided"}
 
 03 / CLIENT MESSAGE
-
 ${data.message}
 
 --------------------------------
-
 MOVEX Productions
 We Create the Moment .. From Idea to Execution
-
 https://movexproduction.com
 `;
 
-  return {
-    htmlContent,
-    textContent,
-    safeSubjectName,
-  };
+  return { htmlContent, textContent, safeSubjectName };
 }
-
 module.exports = async function handler(req, res) {
   setCorsHeaders(req, res);
 
